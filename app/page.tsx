@@ -1,103 +1,220 @@
-import Image from "next/image";
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAppData } from "@/lib/useAppData";
+import { jobMoney, marginText } from "@/lib/calc";
+import { money } from "@/lib/format";
+import { addJob, StoreError } from "@/lib/store";
+import { toast } from "@/lib/toast";
+import { JobForm } from "@/components/JobForm";
+import { BriefcaseIcon, ChevronRightIcon, MapPinIcon, PlusIcon, TrendDownIcon, TrendUpIcon } from "@/components/icons";
+import { Button, Card, IconTile, Loading, MarginPill, PageTitle, Sheet, StatusBadge } from "@/components/ui";
 
-export default function Home() {
+type Filter = "all" | "active" | "done";
+
+export default function JobsPage() {
+  const data = useAppData();
+  const router = useRouter();
+  const [creating, setCreating] = useState(false);
+  const [filter, setFilter] = useState<Filter>("all");
+  if (!data) return <Loading />;
+  if (data.role === "worker") return <WorkerJobs />;
+
+  const counts = {
+    all: data.jobs.length,
+    active: data.jobs.filter((j) => j.status === "active").length,
+    done: data.jobs.filter((j) => j.status === "done").length,
+  };
+  const jobs = [...data.jobs]
+    .filter((j) => filter === "all" || j.status === filter)
+    .sort((a, b) => (a.status === b.status ? b.createdAt.localeCompare(a.createdAt) : a.status === "active" ? -1 : 1));
+
+  const active = data.jobs.filter((j) => j.status === "active").map((j) => jobMoney(data, j));
+  const activeProfit = active.reduce((s, t) => s + t.profit, 0);
+  const activePrice = active.reduce((s, t) => s + t.price, 0);
+  const activeSpent = active.reduce((s, t) => s + t.spent, 0);
+  const spentPct = activePrice > 0 ? Math.min(100, (activeSpent / activePrice) * 100) : 0;
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <>
+      <PageTitle
+        sub={`${counts.active} active · ${counts.done} done`}
+        right={
+          <Button onClick={() => setCreating(true)} className="px-4">
+            <PlusIcon size={20} /> New Job
+          </Button>
+        }
+      >
+        Jobs
+      </PageTitle>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+      {active.length > 0 && (
+        <section className="mb-4 rounded-3xl bg-brand p-5 text-on-brand shadow-lg shadow-brand/20" aria-label="Active jobs summary">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-1.5 text-sm font-semibold opacity-80">
+                {activeProfit >= 0 ? <TrendUpIcon size={16} /> : <TrendDownIcon size={16} />}
+                Profit on active jobs
+              </div>
+              <div data-testid="active-profit" className="mt-1 text-4xl font-bold tracking-tight tabular">
+                {money(activeProfit, { cents: false })}
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-sm font-semibold opacity-80">Job value</div>
+              <div className="mt-1 text-xl font-bold tabular">{money(activePrice, { cents: false })}</div>
+            </div>
+          </div>
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/20">
+            <div className="h-full rounded-full bg-accent" style={{ width: `${spentPct}%` }} />
+          </div>
+          <div className="mt-2 text-sm opacity-80 tabular">
+            {money(activeSpent, { cents: false })} spent · {spentPct.toFixed(0)}% of job value
+          </div>
+        </section>
+      )}
+
+      {data.jobs.length > 0 && (
+        <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Filter jobs">
+          {(["all", "active", "done"] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              role="tab"
+              aria-selected={filter === f}
+              onClick={() => setFilter(f)}
+              className={`min-h-[48px] shrink-0 rounded-full px-4 text-[15px] font-semibold transition ${
+                filter === f ? "bg-ink text-white" : "bg-white text-ink ring-1 ring-line"
+              }`}
+            >
+              {f === "all" ? "All" : f === "active" ? "Active" : "Done"} <span className={filter === f ? "opacity-70" : "text-muted"}>{counts[f]}</span>
+            </button>
+          ))}
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      )}
+
+      {data.jobs.length === 0 && (
+        <Card className="flex flex-col items-center gap-3 py-8 text-center">
+          <IconTile size="lg">
+            <BriefcaseIcon />
+          </IconTile>
+          <p className="text-lg font-bold">No jobs yet</p>
+          <p className="max-w-xs text-muted">Add your first job, then snap receipts and log hours against it.</p>
+          <Button onClick={() => setCreating(true)}>
+            <PlusIcon size={20} /> New Job
+          </Button>
+        </Card>
+      )}
+
+      <ul className="flex flex-col gap-3">
+        {jobs.map((job) => {
+          const m = jobMoney(data, job);
+          const positive = m.profit >= 0;
+          return (
+            <li key={job.id}>
+              <Link
+                href={`/jobs/${job.id}`}
+                className="block rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-line transition active:scale-[.99] active:bg-slate-50"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-[17px] leading-snug font-bold">{job.name}</h2>
+                    <p className="mt-0.5 flex items-center gap-1 truncate text-sm text-muted">
+                      <MapPinIcon size={14} className="shrink-0" />
+                      <span className="truncate">
+                        {job.customer}
+                        {job.customer && job.address ? " · " : ""}
+                        {job.address}
+                      </span>
+                    </p>
+                  </div>
+                  <StatusBadge status={job.status} />
+                </div>
+                <div className="mt-3 flex items-end justify-between gap-2 border-t border-line pt-3">
+                  <div className="flex gap-5">
+                    <Stat label="Price" value={money(m.price, { cents: false })} />
+                    <Stat label="Spent" value={money(m.spent, { cents: false })} />
+                  </div>
+                  <div className="flex items-center gap-1 text-right">
+                    <div>
+                      <div className={`text-2xl leading-tight font-bold tabular ${positive ? "text-profit" : "text-loss"}`}>
+                        {money(m.profit, { cents: false })}
+                      </div>
+                      <MarginPill positive={positive}>{marginText(m.margin)}</MarginPill>
+                    </div>
+                    <ChevronRightIcon size={20} className="-mr-1 text-slate-300" />
+                  </div>
+                </div>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+
+      <Sheet open={creating} title="New job" onClose={() => setCreating(false)}>
+        <JobForm
+          saveLabel="Create job"
+          onSave={(input) => {
+            try {
+              const job = addJob(input);
+              setCreating(false);
+              toast("Job created");
+              router.push(`/jobs/${job.id}`);
+            } catch (e) {
+              toast(e instanceof StoreError ? e.message : "Could not save job. Try again.", "error");
+            }
+          }}
+        />
+      </Sheet>
+    </>
+  );
+}
+
+/** Workers see active jobs with where to go, and nothing about money. */
+function WorkerJobs() {
+  const data = useAppData()!;
+  const jobs = data.jobs.filter((j) => j.status === "active");
+  const mine = (jobId: string) => data.hours.filter((h) => h.jobId === jobId).reduce((s, h) => s + h.hours, 0);
+  return (
+    <>
+      <PageTitle sub={`${jobs.length} active ${jobs.length === 1 ? "job" : "jobs"}`}>Jobs</PageTitle>
+      {jobs.length === 0 && <Card className="py-8 text-center text-muted">No active jobs right now.</Card>}
+      <ul className="flex flex-col gap-3">
+        {jobs.map((job) => (
+          <li key={job.id}>
+            <Link
+              href={`/jobs/${job.id}`}
+              className="block rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-line active:bg-slate-50"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-[17px] leading-snug font-bold">{job.name}</h2>
+                  <p className="mt-0.5 flex items-center gap-1 text-sm text-muted">
+                    <MapPinIcon size={14} className="shrink-0" />
+                    <span className="truncate">
+                      {job.customer}
+                      {job.customer && job.address ? " · " : ""}
+                      {job.address}
+                    </span>
+                  </p>
+                </div>
+                <ChevronRightIcon size={20} className="mt-1 shrink-0 text-slate-300" />
+              </div>
+              <p className="mt-3 border-t border-line pt-3 text-sm font-semibold text-slate-600">Your hours on this job: {mine(job.id)}</p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <div className="text-xs font-semibold tracking-wide text-muted uppercase">{label}</div>
+      <div className="text-[17px] font-bold tabular">{value}</div>
     </div>
   );
 }
