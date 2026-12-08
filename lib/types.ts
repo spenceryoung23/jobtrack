@@ -74,6 +74,8 @@ export interface Appearance {
 export interface Settings extends Appearance {
   companyName: string;
   categories: string[];
+  /** Company logo: a link to the uploaded image (online) or a small data URL (demo). */
+  logoUrl?: string | null;
 }
 
 export interface Account {

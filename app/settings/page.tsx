@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAppData, useSession } from "@/lib/useAppData";
 import {
+  removeLogo,
+  setLogo,
   addCategory,
   addWorker,
   cancelInvite,
@@ -132,7 +134,7 @@ export default function SettingsPage() {
         {/* Live preview */}
         <div className="overflow-hidden rounded-2xl bg-canvas ring-1 ring-line" aria-hidden="true">
           <div className="flex items-center gap-2.5 px-3 py-3">
-            <Logo size={32} />
+            <Logo size={32} src={s.logoUrl} />
             <span className="text-[15px] font-bold">{s.companyName}</span>
           </div>
           <div className="mx-3 mb-3 rounded-2xl bg-brand p-3.5 text-on-brand">
@@ -143,6 +145,8 @@ export default function SettingsPage() {
             </div>
           </div>
         </div>
+
+        <LogoPicker logoUrl={s.logoUrl ?? null} />
 
         <ColorPicker
           label="Main color"
@@ -269,6 +273,64 @@ export default function SettingsPage() {
         )}
       </Sheet>
     </>
+  );
+}
+
+function LogoPicker({ logoUrl }: { logoUrl: string | null }) {
+  const [busy, setBusy] = useState(false);
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) return toast("That picture is too big. Use one under 15 MB.", "error");
+    setBusy(true);
+    try {
+      await setLogo(file);
+      toast("Logo updated");
+    } catch (e) {
+      toast(e instanceof StoreError ? e.message : "Couldn’t upload the logo. Try again.", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div>
+      <div className="text-sm font-semibold text-slate-700">Logo</div>
+      <div className="mb-2 text-sm text-muted">Shows in the header for your whole team. A square PNG with a clear background looks best.</div>
+      <div className="flex items-center gap-3">
+        <Logo size={64} src={logoUrl} />
+        <div className="flex flex-1 flex-wrap gap-2">
+          <label
+            className={`inline-flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl bg-white px-4 font-semibold text-ink ring-1 ring-line active:bg-slate-50 ${busy ? "pointer-events-none opacity-50" : ""}`}
+          >
+            {busy ? "Uploading…" : logoUrl ? "Change logo" : "Upload logo"}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml,image/*"
+              className="sr-only"
+              data-testid="logo-input"
+              onChange={(e) => {
+                void pick(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {logoUrl && (
+            <Button
+              variant="ghost"
+              className="text-loss"
+              disabled={busy}
+              onClick={() =>
+                removeLogo().then(
+                  () => toast("Logo removed"),
+                  (e) => toast(e instanceof StoreError ? e.message : "Couldn’t remove the logo.", "error"),
+                )
+              }
+            >
+              Remove
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -16,6 +16,22 @@ export async function compressImage(file: File, maxSide = 1600, quality = 0.8): 
   return canvas.toDataURL("image/jpeg", quality);
 }
 
+/** Shrinks an image (e.g. a logo) to fit maxSide, keeping transparency. Returns a PNG data URL. */
+export async function resizeToPng(file: File, maxSide = 512): Promise<string> {
+  const bitmap = await loadBitmap(file);
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const w = Math.max(1, Math.round(bitmap.width * scale));
+  const h = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas not supported");
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  if ("close" in bitmap && typeof bitmap.close === "function") bitmap.close();
+  return canvas.toDataURL("image/png");
+}
+
 /** Re-compress an existing data URL smaller (used for the copy kept in storage). */
 export async function shrinkDataUrl(dataUrl: string, maxSide: number, quality: number): Promise<string> {
   const blob = dataUrlToBlob(dataUrl);

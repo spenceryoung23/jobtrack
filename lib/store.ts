@@ -47,6 +47,8 @@ export const {
   updateWorker,
   removeWorker,
   updateSettings,
+  setLogo,
+  removeLogo,
   addCategory,
   renameCategory,
   resetDemoData,

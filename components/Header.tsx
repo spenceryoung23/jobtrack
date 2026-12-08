@@ -16,7 +16,7 @@ export function Header() {
     <header className="sticky top-0 z-30 bg-canvas/95 pt-[env(safe-area-inset-top)] backdrop-blur">
       <div className="mx-auto flex h-16 max-w-lg items-center justify-between gap-3 px-4">
         <Link href="/" className="flex h-12 min-w-0 items-center gap-2.5">
-          <Logo />
+          <Logo src={data?.settings.logoUrl} />
           <span className="min-w-0">
             <span className="block truncate text-[17px] leading-tight font-bold">{data?.settings.companyName ?? "JobTrack"}</span>
             <span className="block text-xs font-semibold tracking-wide text-muted">JobTrack</span>

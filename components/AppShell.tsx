@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAppData, useSession } from "@/lib/useAppData";
-import { applyTheme, lastTheme } from "@/lib/theme";
+import { applyTheme, lastTheme, rememberLogo } from "@/lib/theme";
 import { signOut, StoreError, updatePassword } from "@/lib/store";
 import { toast } from "@/lib/toast";
 import { Header } from "./Header";
@@ -18,12 +18,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const brandColor = data?.settings.brandColor;
   const accentColor = data?.settings.accentColor;
   const font = data?.settings.font;
+  const logoUrl = data?.settings.logoUrl;
   const [askPassword, setAskPassword] = useState(false);
 
   // Re-apply only when the look changes, not on every data edit.
   useEffect(() => {
     applyTheme(brandColor && accentColor && font ? { brandColor, accentColor, font } : lastTheme());
   }, [brandColor, accentColor, font]);
+
+  useEffect(() => {
+    if (data) rememberLogo(logoUrl);
+  }, [data, logoUrl]);
 
   // Invite and password-reset emails link back with ?setpw=1: ask for a password once logged in.
   useEffect(() => {

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { DEMO_LOGIN, features, sendLoginLink, sendPasswordReset, signIn, signInDemo, signUp, StoreError } from "@/lib/store";
 import { BuildingIcon, LockIcon, MailIcon, UserIcon, ZapIcon } from "./icons";
 import { Logo } from "./Logo";
+import { lastLogo } from "@/lib/theme";
 import { Button } from "./ui";
 
 type Mode = "login" | "signup" | "link" | "reset" | "sent";
@@ -18,6 +19,7 @@ export function LoginScreen() {
   const [sentText, setSentText] = useState("");
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+  const [logo] = useState(() => (typeof window === "undefined" ? null : lastLogo()));
 
   const go = (m: Mode) => {
     setError("");
@@ -89,7 +91,7 @@ export function LoginScreen() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-8">
       <div className="flex flex-col items-center text-center">
-        <Logo size={80} />
+        <Logo size={80} src={logo} />
         <h1 className="mt-5 text-[26px] leading-tight font-bold tracking-tight">JobTrack</h1>
         <p className="mt-1 text-[15px] text-muted">Know which jobs make money</p>
       </div>

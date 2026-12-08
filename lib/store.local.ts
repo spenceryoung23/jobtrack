@@ -337,6 +337,22 @@ export function updateSettings(patch: Partial<Settings>) {
   commit((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
 }
 
+/** Saves a company logo (resized PNG, kept small for on-device storage). */
+export async function setLogo(file: File): Promise<void> {
+  const { resizeToPng } = await import("./image");
+  let url: string;
+  try {
+    url = await resizeToPng(file, 256);
+  } catch {
+    throw new StoreError("That file couldn’t be opened as a picture. Try a PNG or JPG.");
+  }
+  updateSettings({ logoUrl: url });
+}
+
+export async function removeLogo(): Promise<void> {
+  updateSettings({ logoUrl: null });
+}
+
 export function addCategory(name: string) {
   commit((d) =>
     d.settings.categories.includes(name)

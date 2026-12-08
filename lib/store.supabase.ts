@@ -185,6 +185,7 @@ async function loadAll(user: User, quiet = false) {
       brandColor: str(company.brand_color) || DEFAULT_APPEARANCE.brandColor,
       accentColor: str(company.accent_color) || DEFAULT_APPEARANCE.accentColor,
       font: str(company.font) || DEFAULT_APPEARANCE.font,
+      logoUrl: company.logo_path ? logoPublicUrl(str(company.logo_path)) : null,
     };
     const workerRows = workers as Row[];
     data = {
@@ -560,6 +561,53 @@ export function updateSettings(patch: Partial<Settings>) {
     session = { ...session, companyName: patch.companyName };
     emitSession();
   }
+}
+
+// ---------- company logo (public "logos" bucket, one folder per company) ----------
+
+const LOGOS = "logos";
+function logoPublicUrl(path: string): string {
+  return sb().storage.from(LOGOS).getPublicUrl(path).data.publicUrl;
+}
+
+/** Resizes and uploads a new company logo, then removes the old one. Owners only. */
+export async function setLogo(file: File): Promise<void> {
+  if (!data || !companyId) throw new StoreError("Please log in again.");
+  const { resizeToPng } = await import("./image");
+  let dataUrl: string;
+  try {
+    dataUrl = await resizeToPng(file, 512);
+  } catch {
+    throw new StoreError("That file couldn’t be opened as a picture. Try a PNG or JPG.");
+  }
+  const c = sb();
+  const path = `${companyId}/logo-${Date.now()}.png`; // new name each time so phones don't show a cached old logo
+  const { error: ue } = await c.storage.from(LOGOS).upload(path, dataUrlToBlob(dataUrl), { contentType: "image/png" });
+  if (ue) throw new StoreError(friendly(ue, "Couldn’t upload the logo. Try again."));
+  const { error: ce } = await c.from("companies").update({ logo_path: path }).eq("id", companyId);
+  if (ce) {
+    await c.storage.from(LOGOS).remove([path]);
+    throw new StoreError(friendly(ce, "Couldn’t save the logo. Try again."));
+  }
+  await removeOtherLogos(c, path);
+  data = { ...data, settings: { ...data.settings, logoUrl: logoPublicUrl(path) } };
+  emitData();
+}
+
+export async function removeLogo(): Promise<void> {
+  if (!data || !companyId) throw new StoreError("Please log in again.");
+  const c = sb();
+  const { error } = await c.from("companies").update({ logo_path: null }).eq("id", companyId);
+  if (error) throw new StoreError(friendly(error, "Couldn’t remove the logo. Try again."));
+  await removeOtherLogos(c, null);
+  data = { ...data, settings: { ...data.settings, logoUrl: null } };
+  emitData();
+}
+
+async function removeOtherLogos(c: SupabaseClient, keep: string | null) {
+  const { data: files } = await c.storage.from(LOGOS).list(companyId);
+  const old = (files ?? []).map((f) => `${companyId}/${f.name}`).filter((p) => p !== keep);
+  if (old.length) await c.storage.from(LOGOS).remove(old);
 }
 
 export function addCategory(name: string) {

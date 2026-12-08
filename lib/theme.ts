@@ -99,6 +99,26 @@ export function applyTheme(a: Partial<Appearance>) {
   }
 }
 
+const LAST_LOGO_KEY = "jobtrack:logo";
+
+/** Remembers the company logo on this device so the login screen can show it. */
+export function rememberLogo(url: string | null | undefined) {
+  try {
+    if (url && url.length < 150_000) localStorage.setItem(LAST_LOGO_KEY, url);
+    else localStorage.removeItem(LAST_LOGO_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function lastLogo(): string | null {
+  try {
+    return localStorage.getItem(LAST_LOGO_KEY);
+  } catch {
+    return null;
+  }
+}
+
 /** The look last used on this device, so the login screen matches the company's colors. */
 export function lastTheme(): Appearance {
   try {
