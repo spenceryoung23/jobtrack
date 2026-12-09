@@ -37,6 +37,12 @@ textarea {
   font-size: 17px;
 }
 
+/* Full-screen app frame: only <main> scrolls (see AppShell). */
+.app-shell {
+  height: 100vh; /* older browsers */
+  height: 100dvh; /* tracks the visible area as browser toolbars show and hide */
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }

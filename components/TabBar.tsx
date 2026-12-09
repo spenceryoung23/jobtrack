@@ -15,7 +15,7 @@ export function TabBar() {
   const path = usePathname();
   const isWorker = useAppData()?.role === "worker";
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+    <nav className="z-40 shrink-0 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto flex max-w-lg">
         {tabs.filter((t) => !(isWorker && "ownerOnly" in t)).map(({ href, label, Icon, match }) => {
           const active = match(path);

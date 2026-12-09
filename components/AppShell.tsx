@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { useAppData, useSession } from "@/lib/useAppData";
 import { applyTheme, lastTheme, rememberLogo } from "@/lib/theme";
 import { signOut, StoreError, updatePassword } from "@/lib/store";
@@ -20,6 +21,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const font = data?.settings.font;
   const logoUrl = data?.settings.logoUrl;
   const [askPassword, setAskPassword] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const pathname = usePathname();
+
+  // Only the middle area scrolls, so start each screen at the top.
+  useEffect(() => {
+    mainRef.current?.scrollTo(0, 0);
+  }, [pathname]);
 
   // Re-apply only when the look changes, not on every data edit.
   useEffect(() => {
@@ -64,10 +72,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     );
   }
+  // App-style layout: header and tab bar are fixed parts of the screen and only the
+  // middle scrolls. A tab bar pinned to the window drifts on iPhone Safari as its
+  // toolbar shrinks and grows while the page scrolls.
   return (
-    <>
+    <div className="app-shell flex flex-col">
       <Header />
-      <main className="mx-auto max-w-lg px-4 pt-2 pb-[calc(96px+env(safe-area-inset-bottom))]">{children}</main>
+      <main ref={mainRef} data-scroll-root className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto max-w-lg px-4 pt-2 pb-8">{children}</div>
+      </main>
       <TabBar />
       <Toaster />
       <Sheet open={askPassword} title="Choose a password" onClose={() => setAskPassword(false)}>
@@ -76,7 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           onDone={() => setAskPassword(false)}
         />
       </Sheet>
-    </>
+    </div>
   );
 }
 
