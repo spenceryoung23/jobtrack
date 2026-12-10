@@ -8,6 +8,7 @@ import { addReceipt, StoreError } from "@/lib/store";
 import { scanReceipt, ScanError } from "@/lib/scan";
 import { toast } from "@/lib/toast";
 import type { ScanResult } from "@/lib/types";
+import { TRUCK_CATEGORIES } from "@/lib/types";
 import { ReceiptForm, type ReceiptInput } from "@/components/ReceiptForm";
 import { OwnersOnly } from "@/components/AppShell";
 import { Button, IconTile, Loading, PageTitle } from "@/components/ui";
@@ -39,7 +40,8 @@ function AddReceipt() {
 
   if (!data) return <Loading />;
   if (data.role === "worker") return <OwnersOnly what="add receipts" />;
-  const jobId = data.jobs.some((j) => j.id === presetJob) ? presetJob : "";
+  // ?job=truck opens the form already set to the truck (jobId null); "" means not chosen yet.
+  const jobId: string | null = presetJob === "truck" ? null : data.jobs.some((j) => j.id === presetJob) ? presetJob : "";
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
@@ -66,15 +68,21 @@ function AddReceipt() {
     }
 
     const cats = data!.settings.categories;
+    // For the truck, gas stations go to Gas and everything else to Maintenance.
+    const category = (s: ScanResult) =>
+      jobId === null
+        ? s.suggested_category === "Fuel & Travel" ? "Gas" : TRUCK_CATEGORIES[1]
+        : cats.includes(s.suggested_category) ? s.suggested_category : "Other";
     setInitial(
       scan
         ? {
             vendor: scan.vendor,
             date: scan.date || isoDate(),
-            total: scan.total,
-            tax: scan.tax,
-            category: cats.includes(scan.suggested_category) ? scan.suggested_category : "Other",
-            lineItems: scan.line_items,
+            total: Math.abs(scan.total),
+            tax: Math.abs(scan.tax),
+            kind: scan.is_return || scan.total < 0 ? "return" : "purchase",
+            category: category(scan),
+            lineItems: scan.line_items.map((it) => ({ ...it, amount: Math.abs(it.amount) })),
             jobId,
             image: stored,
           }
@@ -88,8 +96,8 @@ function AddReceipt() {
     setSaving(true);
     try {
       addReceipt(input);
-      toast("Receipt saved");
-      router.push(`/jobs/${input.jobId}`);
+      toast(input.kind === "return" ? "Return saved" : "Receipt saved");
+      router.push(input.jobId ? `/jobs/${input.jobId}` : "/truck");
     } catch (e) {
       setSaving(false);
       toast(e instanceof StoreError ? e.message : "Could not save receipt. Try again.", "error");
@@ -106,7 +114,7 @@ function AddReceipt() {
 
   return (
     <>
-      <PageTitle sub={step === "review" ? "Review and save" : "Snap it and assign it to a job"}>Add Receipt</PageTitle>
+      <PageTitle sub={step === "review" ? "Review and save" : "Snap it and assign it to a job or the truck"}>Add Receipt</PageTitle>
 
       {/* Hidden file inputs: camera opens rear camera on phones; library opens photo picker. */}
       <input
@@ -199,7 +207,7 @@ function AddReceipt() {
           ) : (
             preview && (
               <p className="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-[15px] font-semibold text-emerald-900 ring-1 ring-emerald-200">
-                <CheckCircleIcon size={20} className="shrink-0 text-profit" /> Check the details, pick the job, then save.
+                <CheckCircleIcon size={20} className="shrink-0 text-profit" /> Check the details, pick the job or truck, then save.
               </p>
             )
           )}

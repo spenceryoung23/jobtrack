@@ -3,12 +3,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAppData } from "@/lib/useAppData";
-import { jobMoney, marginText } from "@/lib/calc";
+import { jobMoney, marginText, truckMoney } from "@/lib/calc";
 import { money } from "@/lib/format";
 import { addJob, StoreError } from "@/lib/store";
 import { toast } from "@/lib/toast";
 import { JobForm } from "@/components/JobForm";
-import { BriefcaseIcon, ChevronRightIcon, MapPinIcon, PlusIcon, TrendDownIcon, TrendUpIcon } from "@/components/icons";
+import { BriefcaseIcon, ChevronRightIcon, MapPinIcon, PlusIcon, TrendDownIcon, TrendUpIcon, TruckIcon } from "@/components/icons";
 import { Button, Card, IconTile, Loading, MarginPill, PageTitle, Sheet, StatusBadge } from "@/components/ui";
 
 type Filter = "all" | "active" | "done";
@@ -34,6 +34,7 @@ export default function JobsPage() {
   const activeProfit = active.reduce((s, t) => s + t.profit, 0);
   const activePrice = active.reduce((s, t) => s + t.price, 0);
   const activeSpent = active.reduce((s, t) => s + t.spent, 0);
+  const truck = truckMoney(data);
   const spentPct = activePrice > 0 ? Math.min(100, (activeSpent / activePrice) * 100) : 0;
 
   return (
@@ -74,6 +75,24 @@ export default function JobsPage() {
           </div>
         </section>
       )}
+
+      <Link
+        href="/truck"
+        className="mb-4 flex min-h-[64px] items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-line transition active:scale-[.99] active:bg-slate-50"
+      >
+        <IconTile tone="slate">
+          <TruckIcon size={22} />
+        </IconTile>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-bold">Truck</span>
+          <span className="block truncate text-sm text-muted">Gas & maintenance</span>
+        </span>
+        <span className="text-right">
+          <span data-testid="home-truck-month" className="block text-[16px] font-bold tabular">{money(truck.thisMonth)}</span>
+          <span className="block text-xs text-muted">this month</span>
+        </span>
+        <ChevronRightIcon className="text-slate-300" />
+      </Link>
 
       {data.jobs.length > 0 && (
         <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Filter jobs">

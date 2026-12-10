@@ -38,6 +38,7 @@ export function normalizeScan(raw: unknown): ScanResult {
     total: num(r.total),
     tax: num(r.tax),
     suggested_category: typeof r.suggested_category === "string" ? r.suggested_category : "Other",
+    is_return: r.is_return === true,
     line_items: items
       .map((it) => {
         const o = (it ?? {}) as Record<string, unknown>;

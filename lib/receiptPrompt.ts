@@ -11,4 +11,5 @@ Pick the best category for the receipt as a whole:
 - Subcontractor: invoices for work done by another company
 - Dump/Disposal: landfill, transfer station, haul-away
 - Other: anything else
+If the receipt is a return or refund (money given back to the customer), set is_return to true and give the total, tax and item amounts as positive numbers.
 Use only what is printed on the receipt. If a value cannot be read, use an empty string or 0 instead of guessing.`;

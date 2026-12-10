@@ -371,7 +371,7 @@ export function renameCategory(from: string, to: string) {
         .map((c) => (c === from ? to : c))
         .filter((c, i, arr) => arr.indexOf(c) === i),
     },
-    receipts: d.receipts.map((r) => ({
+    receipts: d.receipts.map((r) => r.jobId === null ? r : ({
       ...r,
       category: r.category === from ? to : r.category,
       splits: r.splits?.map((s) => (s.category === from ? { ...s, category: to } : s)),

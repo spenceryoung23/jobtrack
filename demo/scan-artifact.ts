@@ -26,6 +26,7 @@ const FORMAT = `
 Answer with only a JSON object in exactly this shape, no other text:
 {"vendor": string, "date": "YYYY-MM-DD" or "", "total": number, "tax": number,
  "suggested_category": one of "Materials & Parts" | "Fixtures" | "Tools" | "Equipment Rental" | "Fuel & Travel" | "Permits & Fees" | "Subcontractor" | "Dump/Disposal" | "Other",
+ "is_return": boolean,
  "line_items": [{"description": string, "amount": number}]}
 If the image is not a receipt, return empty strings, 0 and an empty list.`;
 

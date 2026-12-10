@@ -8,25 +8,22 @@ import { money, shortDate } from "@/lib/format";
 import {
   deleteHours,
   deleteJob,
-  deleteReceipt,
   StoreError,
   updateHours,
   updateJob,
-  updateReceipt,
 } from "@/lib/store";
 import { toast } from "@/lib/toast";
-import type { HourEntry, Receipt } from "@/lib/types";
+import type { HourEntry } from "@/lib/types";
 import { JobForm, parseMoney } from "@/components/JobForm";
-import { ReceiptForm } from "@/components/ReceiptForm";
+import { ReceiptList } from "@/components/ReceiptList";
 import { HoursForm } from "@/components/HoursForm";
-import { Button, Card, ConfirmButton, IconTile, inputClass, Loading, MarginPill, SectionLabel, Sheet, StatusBadge } from "@/components/ui";
+import { Button, Card, ConfirmButton, inputClass, Loading, MarginPill, SectionLabel, Sheet, StatusBadge } from "@/components/ui";
 import {
   CheckIcon,
   ChevronLeftIcon,
   MapPinIcon,
   PencilIcon,
   PlusIcon,
-  ReceiptIcon,
   TrendDownIcon,
   TrendUpIcon,
   XIcon,
@@ -49,9 +46,7 @@ export default function JobDetailPage() {
   const [editingPrice, setEditingPrice] = useState(false);
   const [priceDraft, setPriceDraft] = useState("");
   const [editJob, setEditJob] = useState(false);
-  const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [entry, setEntry] = useState<HourEntry | null>(null);
-  const [photo, setPhoto] = useState<string | null>(null);
 
   if (!data) return <Loading />;
   const job = data.jobs.find((j) => j.id === id);
@@ -145,7 +140,7 @@ export default function JobDetailPage() {
 
   // Costs vs price bar: scale to whichever is larger.
   const scale = Math.max(m.price, m.spent, 1);
-  const matPct = (m.materials / scale) * 100;
+  const matPct = (Math.max(0, m.materials) / scale) * 100;
   const labPct = (m.labor / scale) * 100;
   const pricePct = (m.price / scale) * 100;
 
@@ -300,33 +295,7 @@ export default function JobDetailPage() {
       {/* Receipts */}
       <section className="mb-5">
         <SectionLabel right={money(m.materials)}>Receipts · {receipts.length}</SectionLabel>
-        {receipts.length === 0 ? (
-          <Card className="text-muted">No receipts yet.</Card>
-        ) : (
-          <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-white ring-1 ring-line">
-            {receipts.map((r) => (
-              <li key={r.id}>
-                <button type="button" onClick={() => setReceipt(r)} className="flex min-h-[72px] w-full items-center gap-3 p-3 text-left active:bg-slate-50">
-                  {r.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={r.image} alt="" className="h-14 w-12 flex-none rounded-lg object-cover ring-1 ring-line" />
-                  ) : (
-                    <IconTile tone="slate">
-                      <ReceiptIcon size={20} />
-                    </IconTile>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[16px] font-semibold">{r.vendor}</div>
-                    <div className="truncate text-sm text-muted">
-                      {shortDate(r.date)} · {r.splits?.length ? `Split (${r.splits.length})` : r.category}
-                    </div>
-                  </div>
-                  <div className="text-[16px] font-bold tabular">{money(r.total)}</div>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ReceiptList data={data} receipts={receipts} here={job.id} />
       </section>
 
       {/* Hours */}
@@ -402,37 +371,6 @@ export default function JobDetailPage() {
         </ConfirmButton>
       </Sheet>
 
-      <Sheet open={!!receipt} title="Edit receipt" onClose={() => setReceipt(null)}>
-        {receipt && (
-          <>
-            {receipt.image && (
-              <button type="button" onClick={() => setPhoto(receipt.image!)} className="mb-4 block w-full">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={receipt.image} alt="Receipt photo" className="mx-auto max-h-56 rounded-xl object-contain ring-1 ring-line" />
-                <span className="mt-1 block text-sm text-muted">Tap to enlarge</span>
-              </button>
-            )}
-            <ReceiptForm
-              key={receipt.id}
-              data={data}
-              initial={receipt}
-              onSave={(input) => {
-                if (guard(() => updateReceipt(receipt.id, input))) {
-                  setReceipt(null);
-                  toast("Receipt saved");
-                  if (input.jobId !== job.id) router.push(`/jobs/${input.jobId}`);
-                }
-              }}
-              onDelete={() => {
-                deleteReceipt(receipt.id);
-                setReceipt(null);
-                toast("Receipt deleted");
-              }}
-            />
-          </>
-        )}
-      </Sheet>
-
       <Sheet open={!!entry} title="Edit hours" onClose={() => setEntry(null)}>
         {entry && (
           <HoursForm
@@ -454,12 +392,6 @@ export default function JobDetailPage() {
         )}
       </Sheet>
 
-      {photo && (
-        <button type="button" className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-2" onClick={() => setPhoto(null)} aria-label="Close photo">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo} alt="Receipt photo" className="max-h-full max-w-full object-contain" />
-        </button>
-      )}
     </>
   );
 }

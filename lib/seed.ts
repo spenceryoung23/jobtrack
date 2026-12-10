@@ -17,7 +17,7 @@ function receiptImage(vendor: string, lines: [string, number][], total: number):
 
 function receipt(
   id: string,
-  jobId: string,
+  jobId: string | null,
   vendor: string,
   date: string,
   category: string,
@@ -113,6 +113,9 @@ export function buildSeed(): AppData {
     receipt("r6", "job-sewer", "Sunbelt Rentals", daysAgo(12), "Equipment Rental", [["Mini excavator 1 day", 595.0], ["Delivery", 55.0]], 0),
     receipt("r7", "job-sewer", "Ferguson", daysAgo(12), "Materials & Parts", [['4" SDR35 pipe 10ft x4', 289.6], ["Fernco couplings x3", 74.85], ["Gravel/bedding", 200.0]], 47.95),
     receipt("r8", "job-sewer", "City Permits Office", daysAgo(14), "Permits & Fees", [["Sewer repair permit", 250.0]], 0),
+    receipt("r9", "job-sewer", "Ferguson", daysAgo(10), "Materials & Parts", [["RETURN Fernco coupling", 24.95]], 2.0, { kind: "return" }),
+    receipt("r10", null, "Maverik", daysAgo(1), "Gas", [["Unleaded 21.4 gal", 71.48]], 0),
+    receipt("r11", null, "Jiffy Lube", daysAgo(6), "Maintenance", [["Oil change, synthetic", 89.99], ["Wiper blades", 24.0]], 7.41),
   ];
 
   const hours: HourEntry[] = [

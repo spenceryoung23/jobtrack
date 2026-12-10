@@ -244,7 +244,8 @@ const toWorker = (r: Row): Worker => ({
 });
 const toReceipt = (r: Row, urlFor: Map<string, string>): Receipt => ({
   id: str(r.id),
-  jobId: str(r.job_id),
+  jobId: (r.job_id as string) ?? null,
+  kind: r.kind === "return" ? "return" : "purchase",
   vendor: str(r.vendor),
   date: str(r.date),
   total: num(r.total),
@@ -395,6 +396,7 @@ export function deleteJob(id: string) {
 function receiptRow(r: Omit<Receipt, "id" | "createdAt" | "image" | "imagePath">): Row {
   return {
     job_id: r.jobId,
+    kind: r.kind ?? "purchase",
     vendor: r.vendor,
     date: r.date,
     total: round2(r.total),
@@ -620,7 +622,7 @@ export function renameCategory(from: string, to: string) {
   if (!data) return;
   const categories = data.settings.categories.map((c) => (c === from ? to : c)).filter((c, i, a) => a.indexOf(c) === i);
   const touched = data.receipts.filter(
-    (r) => r.category === from || r.splits?.some((s) => s.category === from) || r.lineItems?.some((l) => l.category === from),
+    (r) => r.jobId !== null && (r.category === from || r.splits?.some((s) => s.category === from) || r.lineItems?.some((l) => l.category === from)),
   );
   const fix = (r: Receipt): Receipt => ({
     ...r,
@@ -651,7 +653,7 @@ export function resetDemoData() {
   const linked = data.workers.filter((w) => w.userId);
   const workers = [...linked, ...seed.workers.map((w) => ({ ...w, id: map(w.id), userId: null }))];
   const jobs = seed.jobs.map((j) => ({ ...j, id: map(j.id) }));
-  const receipts = seed.receipts.map((r) => ({ ...r, id: map(r.id), jobId: map(r.jobId) }));
+  const receipts = seed.receipts.map((r) => ({ ...r, id: map(r.id), jobId: r.jobId && map(r.jobId) }));
   const hours = seed.hours.map((h) => ({ ...h, id: map(h.id), jobId: map(h.jobId), workerId: map(h.workerId) }));
   const oldPhotos = data.receipts.map((r) => r.imagePath).filter(Boolean) as string[];
   mutate(

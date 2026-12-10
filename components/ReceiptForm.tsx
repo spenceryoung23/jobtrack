@@ -1,11 +1,12 @@
 "use client";
 import { useMemo, useState } from "react";
-import type { AppData, CategorySplit, LineItem, Receipt } from "@/lib/types";
+import type { AppData, CategorySplit, LineItem, Receipt, ReceiptKind } from "@/lib/types";
+import { TRUCK_CATEGORIES } from "@/lib/types";
 import { money, round2 } from "@/lib/format";
 import { parseMoney } from "./JobForm";
-import { JobSelect } from "./JobSelect";
+import { JobSelect, TRUCK } from "./JobSelect";
 import { Button, ConfirmButton, Field, inputClass } from "./ui";
-import { XIcon } from "./icons";
+import { ReceiptIcon, ReturnIcon, XIcon } from "./icons";
 
 export type ReceiptInput = Omit<Receipt, "id" | "createdAt">;
 
@@ -30,15 +31,19 @@ export function ReceiptForm({
   saveLabel?: string;
   saving?: boolean;
 }) {
-  const categories = data.settings.categories;
-  const fallbackCat = categories.includes("Other") ? "Other" : categories[0];
+  // null jobId means the receipt is for the truck.
+  const [target, setTarget] = useState(initial.jobId === null ? TRUCK : (initial.jobId ?? ""));
+  const isTruck = target === TRUCK;
+  const categories = isTruck ? TRUCK_CATEGORIES : data.settings.categories;
+  // Truck receipts default to Gas (the most common); job receipts to Other.
+  const fallbackFor = (cats: string[]) => (cats === TRUCK_CATEGORIES ? "Gas" : cats.includes("Other") ? "Other" : cats[0]);
+  const [kind, setKind] = useState<ReceiptKind>(initial.kind ?? "purchase");
   const [vendor, setVendor] = useState(initial.vendor ?? "");
   const [date, setDate] = useState(initial.date ?? "");
   const [total, setTotal] = useState(initial.total ? initial.total.toFixed(2) : "");
   const [category, setCategory] = useState(
-    initial.category && categories.includes(initial.category) ? initial.category : fallbackCat,
+    initial.category && categories.includes(initial.category) ? initial.category : fallbackFor(categories),
   );
-  const [jobId, setJobId] = useState(initial.jobId ?? "");
   const [note, setNote] = useState(initial.note ?? "");
   const [split, setSplit] = useState(!!initial.splits?.length);
   const [lines, setLines] = useState<Line[]>(() => initLines(initial, category));
@@ -62,7 +67,7 @@ export function ReceiptForm({
     e.preventDefault();
     const t = parseMoney(total);
     if (t === null || t <= 0) return setError("Enter the receipt total.");
-    if (!jobId) return setError("Pick which job this receipt is for.");
+    if (!target) return setError("Pick which job (or the truck) this receipt is for.");
     if (!date) return setError("Enter the receipt date.");
     const lineItems: LineItem[] = lines
       .filter((l) => l.description.trim() || parseMoney(l.amount))
@@ -79,10 +84,21 @@ export function ReceiptForm({
       category,
       splits: split && splits.length > 1 ? splits : undefined,
       lineItems: lineItems.length ? lineItems : undefined,
-      jobId,
+      jobId: isTruck ? null : target,
+      kind,
       note: note.trim() || undefined,
       image: initial.image,
     });
+  }
+
+  // Truck and jobs use different category lists: keep choices valid when switching.
+  function changeTarget(next: string) {
+    const cats = next === TRUCK ? TRUCK_CATEGORIES : data.settings.categories;
+    const fix = (c: string) => (cats.includes(c) ? c : fallbackFor(cats));
+    setTarget(next);
+    // Moving between a job and the truck picks that list's default (Gas or Other).
+    setCategory((next === TRUCK) !== isTruck ? fallbackFor(cats) : fix(category));
+    setLines((ls) => ls.map((l) => ({ ...l, category: fix(l.category) })));
   }
 
   const updateLine = (i: number, patch: Partial<Line>) =>
@@ -90,7 +106,33 @@ export function ReceiptForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <JobSelect jobs={data.jobs} value={jobId} onChange={setJobId} label="Job (required)" />
+      <div role="radiogroup" aria-label="Receipt type" className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1">
+        {(
+          [
+            ["purchase", "Purchase", ReceiptIcon],
+            ["return", "Return", ReturnIcon],
+          ] as const
+        ).map(([k, label, Icon]) => (
+          <button
+            key={k}
+            type="button"
+            role="radio"
+            aria-checked={kind === k}
+            onClick={() => setKind(k)}
+            className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl text-[16px] font-semibold transition ${
+              kind === k ? `bg-white shadow-sm ring-1 ring-line ${k === "return" ? "text-profit" : "text-ink"}` : "text-muted"
+            }`}
+          >
+            <Icon size={18} /> {label}
+          </button>
+        ))}
+      </div>
+      {kind === "return" && (
+        <p className="-mt-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-[15px] text-emerald-900 ring-1 ring-emerald-200">
+          A return takes money back off {isTruck ? "truck costs" : "this job’s costs"}. Enter the refund as a normal amount.
+        </p>
+      )}
+      <JobSelect jobs={data.jobs} value={target} onChange={changeTarget} label="Job or truck (required)" allowTruck />
       <Field label="Store / vendor">
         {(id) => <input id={id} className={inputClass} value={vendor} onChange={(e) => setVendor(e.target.value)} autoComplete="off" />}
       </Field>
@@ -98,7 +140,7 @@ export function ReceiptForm({
         <Field label="Date">
           {(id) => <input id={id} type="date" className={inputClass} value={date} onChange={(e) => setDate(e.target.value)} />}
         </Field>
-        <Field label="Total ($)">
+        <Field label={kind === "return" ? "Refund ($)" : "Total ($)"}>
           {(id) => (
             <input
               id={id}

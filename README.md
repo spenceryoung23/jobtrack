@@ -3,8 +3,9 @@
 A mobile-first job-costing app for small plumbing companies. Snap receipts and log hours against jobs, and see at a glance whether each job is making or losing money.
 
 - **Jobs**: every job with price, total spent and profit/margin (green = profit, red = loss). Tap a job for the profit breakdown, a costs-vs-price bar, spending by category, and the receipts and hours lists. Tap any entry to edit or delete it.
-- **Add Receipt**: take a photo or upload one. Claude reads the vendor, date, total, tax, category and line items, and you check them before saving. You can split one receipt across categories.
-- **Log Hours**: worker, job, date and hours (quick buttons 1/2/4/8), with the cost shown live, plus this week's hours grouped by job.
+- **Add Receipt**: take a photo or upload one. Claude reads the vendor, date, total, tax, category and line items, and you check them before saving. You can split one receipt across categories. Each receipt is a **Purchase** or a **Return** (a refund takes money back off the job's costs), and it goes to a job or to the **Truck**.
+- **Truck**: gas, maintenance and repair receipts that aren't for one job. The Truck card on the Jobs screen shows this month's spend; the Truck page shows totals by category. Truck costs don't change job profit.
+- **Log Hours**: worker, job, date and hours (type the number), with the cost shown live, plus this week's hours grouped by job.
 - **Settings**: account and log out, company name, **Appearance** (main color, accent color, font), workers and hourly rates, categories, and **Reset demo data**.
 - **Log in**: in online mode, real accounts in Supabase (email + password, "Email me a link", "Forgot password?"). Owners invite workers from **Settings → Team**. In demo mode, tap **Demo login** (`owner@riveraplumbing.com` / `demo1234`).
 - **Owners and workers**: owners see everything. Workers see active jobs (name, customer, address) and their own hours, and can log hours. They never see prices, receipts or anyone else's pay; the database enforces this, not just the screens.
@@ -65,7 +66,7 @@ The scan route sets `maxDuration = 60`. Photos are resized in the browser to 160
 
 ## How the numbers work
 
-- **Profit** = job price − receipts − labor.
+- **Profit** = job price − receipts (purchases minus returns) − labor.
 - **Labor** = hours × the worker's hourly rate. The rate is saved on each hour entry when it is logged, so giving someone a raise doesn't change the cost of past jobs.
 - **Margin** = profit ÷ job price.
 - **Split receipts**: each line item gets a category. Anything not covered by the lines (usually tax) goes to the receipt's main category.

@@ -20,6 +20,7 @@ const ScanSchema = z.object({
   tax: z.number(),
   suggested_category: z.string(),
   line_items: z.array(z.object({ description: z.string(), amount: z.number() })),
+  is_return: z.boolean(),
 });
 
 const JSON_SCHEMA = {
@@ -30,6 +31,7 @@ const JSON_SCHEMA = {
     total: { type: "number", description: "Grand total paid, including tax. 0 if unreadable." },
     tax: { type: "number", description: "Sales tax amount. 0 if none or unreadable." },
     suggested_category: { type: "string", enum: DEFAULT_CATEGORIES },
+    is_return: { type: "boolean", description: "True if this is a return or refund receipt." },
     line_items: {
       type: "array",
       items: {
@@ -43,7 +45,7 @@ const JSON_SCHEMA = {
       },
     },
   },
-  required: ["vendor", "date", "total", "tax", "suggested_category", "line_items"],
+  required: ["vendor", "date", "total", "tax", "suggested_category", "is_return", "line_items"],
   additionalProperties: false,
 } as const;
 

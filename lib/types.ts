@@ -32,9 +32,15 @@ export interface LineItem {
   category?: string;
 }
 
+/** A purchase adds to costs; a return (refund) takes money back off. */
+export type ReceiptKind = "purchase" | "return";
+
 export interface Receipt {
   id: string;
-  jobId: string;
+  /** The job this receipt is for, or null for the truck (gas, maintenance). */
+  jobId: string | null;
+  /** Missing means "purchase". The total is always stored as a positive number. */
+  kind?: ReceiptKind;
   vendor: string;
   date: string; // YYYY-MM-DD
   total: number;
@@ -136,6 +142,8 @@ export interface ScanResult {
   tax: number;
   suggested_category: string;
   line_items: LineItem[];
+  /** True when the receipt is a return or refund. */
+  is_return?: boolean;
 }
 
 export const DEFAULT_CATEGORIES = [
@@ -149,3 +157,6 @@ export const DEFAULT_CATEGORIES = [
   "Dump/Disposal",
   "Other",
 ];
+
+/** Categories for truck receipts (not tied to a job). */
+export const TRUCK_CATEGORIES = ["Gas", "Maintenance", "Repairs", "Tires", "Insurance & Registration", "Other"];
