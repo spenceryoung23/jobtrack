@@ -157,7 +157,7 @@ export default function SettingsPage() {
         />
         <ColorPicker
           label="Accent color"
-          hint="Progress bars, labor in charts, Demo login button"
+          hint={features.demoLogin ? "Progress bars, labor in charts, Demo login button" : "Progress bars and labor in charts"}
           presets={ACCENT_PRESETS}
           value={s.accentColor}
           onChange={(c) => guard(() => updateSettings({ accentColor: c }))}
@@ -218,15 +218,20 @@ export default function SettingsPage() {
         ))}
       </ListSection>
 
-      <SectionLabel>Demo data</SectionLabel>
-      <Card className="mb-4">
-        <p className="mb-3 text-[15px] text-muted">Replaces all jobs, workers, receipts and hours in this account with the sample data. Your colors and font stay.</p>
-        <ConfirmButton className="w-full" confirmLabel="Tap again to erase and reset" onConfirm={() => guard(resetDemoData, "Demo data restored")}>
-          Reset demo data
-        </ConfirmButton>
-      </Card>
+      {/* Demo only: the real (online) app has no sample-data reset. */}
+      {features.demoLogin && (
+        <>
+        <SectionLabel>Demo data</SectionLabel>
+        <Card className="mb-4">
+          <p className="mb-3 text-[15px] text-muted">Replaces all jobs, workers, receipts and hours in this account with the sample data. Your colors and font stay.</p>
+          <ConfirmButton className="w-full" confirmLabel="Tap again to erase and reset" onConfirm={() => guard(resetDemoData, "Demo data restored")}>
+            Reset demo data
+          </ConfirmButton>
+        </Card>
 
-      <p className="pb-4 text-center text-sm text-muted">Data is stored only in this browser.</p>
+        <p className="pb-4 text-center text-sm text-muted">Data is stored only in this browser.</p>
+        </>
+      )}
 
       <Sheet open={worker !== null} title={worker === "new" ? "Add worker" : "Edit worker"} onClose={() => setWorker(null)}>
         {worker !== null && (
